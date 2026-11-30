@@ -27,6 +27,9 @@
 #define DEP_RP_WIN_BND_DEFAULT_2 0x08
 #define DEP_RP_WIN_BND_DEFAULT_3 0x20
 
+#define DEP_RP_OFFSET_MAX        (0x0FFF)
+#define DEP_RP_OFFSET_MIN        (0x00)
+
 //номер режимов ДЭП
 enum dep_mode_enum
 {
@@ -225,6 +228,7 @@ typedef struct
 	uint8_t frames_fifo_num, frames_fifo_num_max;
 	uint32_t fifo_error_cnt;
   //
+  uint16_t def_offset_to_set;
   uint16_t offset_to_set;
   uint8_t bound_to_set[3];
   // general
@@ -253,6 +257,10 @@ int8_t dep_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 int8_t dep_frame_forming(typeDEPStruct* dep_ptr);
 void dep_mko_frame_forming(typeDEPStruct* dep_ptr);
 //
+void dep_write_offset_to_set(typeDEPStruct* dep_ptr, int32_t offset_to_set);
+void dep_write_offset_to_default(typeDEPStruct* dep_ptr);
+void dep_win_bnd_offset_to_set(typeDEPStruct* dep_ptr, int32_t bnd_val, uint8_t num);
+void dep_win_bnd_offset_to_default(typeDEPStruct* dep_ptr);
 void dep_constant_mode(typeDEPStruct* dep_ptr, uint32_t on_off);
 void dep_start(typeDEPStruct *dep_ptr, uint16_t meas_num);
 void dep_stop(typeDEPStruct *dep_ptr);

@@ -43,7 +43,8 @@ void dep_init(  typeDEPStruct* dep_ptr,
 	dep_ptr->global_frame_num_ptr = gl_fr_num;
 	dep_ptr->mode = mode;
 
-	dep_ptr->offset_to_set = offset;
+	dep_ptr->def_offset_to_set = offset;
+	dep_ptr->offset_to_set = dep_ptr->def_offset_to_set;
 	dep_ptr->bound_to_set[0] = DEP_RP_WIN_BND_DEFAULT_1;
 	dep_ptr->bound_to_set[1] = DEP_RP_WIN_BND_DEFAULT_2;
 	dep_ptr->bound_to_set[2] = DEP_RP_WIN_BND_DEFAULT_3;
@@ -72,6 +73,8 @@ void dep_reset_parameters(typeDEPStruct* dep_ptr)
 	memset((uint8_t*)&dep_ptr->win_raw, 0x0, sizeof(dep_ptr->win_raw));
 	dep_ptr->rp_polling_ena = 0;
 	dep_ptr->dep_max_survey_ena = 0;
+	dep_ptr->offset_to_set = 0;
+	dep_ptr->def_offset_to_set = 0;
 
 	//
 	memset((uint8_t*)dep_ptr->rec_fifo, 0xFE, sizeof(dep_ptr->rec_fifo));
@@ -220,6 +223,61 @@ void dep_mko_frame_forming(typeDEPStruct* dep_ptr)
 	//
 	dep_ptr->mko_frame.raw.crc16 = frame_crc16((uint8_t*)&dep_ptr->mko_frame.raw, sizeof(typeFrameStruct) - 2);
 }
+
+/**
+  * @brief  установка переменной offset_to_set, которая будет прописана на следующем измерительном интервале
+	* @param  dep_ptr указатель на структуру управления
+	* @param  offset уровень срабатывания в квантах АЦП
+  */
+void dep_write_offset_to_set(typeDEPStruct* dep_ptr, int32_t offset_to_set)
+{
+	if (offset_to_set > DEP_RP_OFFSET_MAX){
+		offset_to_set = DEP_RP_OFFSET_MAX;
+	}
+	else if (offset_to_set < DEP_RP_OFFSET_MIN){
+		offset_to_set = DEP_RP_OFFSET_MIN;
+	}
+
+	dep_ptr->offset_to_set = (offset_to_set >= 0) ? offset_to_set : 0;
+}
+
+/**
+  * @brief  установка значения offset по умолчанию
+	* @param  dep_ptr указатель на структуру управления
+	* @param  offset уровень срабатывания в квантах АЦП
+  */
+void dep_write_offset_to_default(typeDEPStruct* dep_ptr)
+{
+	dep_ptr->offset_to_set = dep_ptr->def_offset_to_set;
+}
+
+/**
+ * @brief 
+ * 
+ * @param dep_ptr 
+ * @param bnd_arr
+ */
+void dep_win_bnd_offset_to_set(typeDEPStruct* dep_ptr, int32_t bnd_val, uint8_t num)
+{
+	if (num < 3){
+		if (bnd_val > (uint16_t)(DEP_RP_OFFSET_MAX >> 4)) { bnd_val = (uint16_t)(DEP_RP_OFFSET_MAX >> 4); }
+		else if (bnd_val < (uint16_t)(DEP_RP_OFFSET_MIN >> 4)) { bnd_val = (uint16_t)(DEP_RP_OFFSET_MIN >> 4); }
+		dep_ptr->bound_to_set[num] = (bnd_val >= 0) ? bnd_val : 0;
+	}
+}
+
+/**
+ * @brief 
+ * 
+ * @param dep_ptr 
+ */
+void dep_win_bnd_offset_to_default(typeDEPStruct* dep_ptr)
+{
+	dep_ptr->bound_to_set[0] = DEP_RP_WIN_BND_DEFAULT_1;
+	dep_ptr->bound_to_set[1] = DEP_RP_WIN_BND_DEFAULT_2;
+	dep_ptr->bound_to_set[2] = DEP_RP_WIN_BND_DEFAULT_3;
+}
+
 
 /**
   * @brief  включение отключение режима константа (широковещательная)

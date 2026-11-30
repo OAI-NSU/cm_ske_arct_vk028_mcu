@@ -25,7 +25,7 @@
 //***Общие настройки***//
 
 //версия прошивки
-#define CM_SW_VERSION 			  "0.18"
+#define CM_SW_VERSION 			  "0.19"
 // номер устройства
 #define FRAME_DEV_ID 			    235 // 235 236 237 238 239
 #define FRAME_DEV_ID_ALT 			236 // дополнительный dev_id для расширения пула типов кадров
@@ -260,6 +260,11 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
 	uint16_t pwr_mask, device_mask;
 	uint32_t mask;
 	uint8_t zip_dep_ad_num, dep_ad_num, halfset_num;
+	uint8_t dec_inc_flag;
+  int32_t offset;
+  uint8_t mpp_dev_arr[6] = {MPP_DNP_DRP_1_1, MPP_DNP_DRP_2_1, MPP_1_1, MPP_1_2, MPP_2_1, MPP_2_2};
+  uint8_t drp_dev_arr[2] = {MPP_DNP_DRP_1_2, MPP_DNP_DRP_2_2};
+  uint8_t dep_ad_dev_arr[7] = {0, 1, 2, 3, 4, 6, 7};
   //
   cmd_num = pcu_cmd_extraction(cm_ptr->pcu_ptr);
   if (cmd_num){
@@ -323,15 +328,31 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         cm_set_speedy_mode(cm_ptr, 0xFFFF, 3600);
         printf("%s: pcu cmd <0x%04X> - speedy mode \n", now(), cmd_num);
         break;
+      case 0x0207:
+        for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
+          mpp_write_offset_to_default(&mpp[mpp_num]);
+        }
+        for(uint8_t dep_num = 0; dep_num < (DEP_AD8 - DEP_AD1 +1); dep_num++){
+          dep_write_offset_to_default(&dep_ad[dep_num]);
+        }
+        printf("%s: pcu cmd <0x%04X> - set offset to default \n", now(), cmd_num);
+        break;
+      case 0x0208:
+                for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
+          mpp_win_bnd_offset_to_default(&mpp[mpp_num]);
+        }
+        for(uint8_t dep_num = 0; dep_num < (DEP_AD8 - DEP_AD1 +1); dep_num++){
+          dep_win_bnd_offset_to_default(&dep_ad[dep_num]);
+        }
+        printf("%s: pcu cmd <0x%04X> - set win bounds to default \n", now(), cmd_num);
+        break;
       //
       case 0x0301:
       case 0x0302:
-      case 0x0303:
 				gmpp_num = cmd_num & 0x0F;
         mask = gmpp.gmpp_used_device_flag & (~0xFF);
-        if (gmpp_num == 1) { mask |= (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF); pwr_mask = 0x03; }
-        if (gmpp_num == 2) { mask |= (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF); pwr_mask = 0x03; }
-        if (gmpp_num == 3) { mask |= ((~GMPP_DEVICE_WORK_MASK_DEFAULT) & 0xFF);  pwr_mask = 0x0C; };
+        if      (gmpp_num == 1) { mask |= (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF); pwr_mask = 0x03; }
+        else if (gmpp_num == 2) { mask |= ((~GMPP_DEVICE_WORK_MASK_DEFAULT) & 0xFF);  pwr_mask = 0x0C; };
         gmpp_set_redirection_array(&gmpp, mask);
         //
         pwr_on_off_by_num(&pwr, PWR_MPP1, (pwr_mask >> 0) & 0x01);
@@ -340,6 +361,45 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         pwr_on_off_by_num(&pwr, PWR_MPP4, (pwr_mask >> 3) & 0x01);
         //
         printf("%s: pcu cmd <0x%04X> - set MPP to mask <0x%02X> with pwr mask <0x%02X> \n", now(), cmd_num, mask, pwr_mask);
+        break;
+      case 0x0303:
+      case 0x0304:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
+          offset = (dec_inc_flag) ? mpp[mpp_num].bound_to_set[0] - 1 : mpp[mpp_num].bound_to_set[0] + 1; 
+          mpp_win_bnd_offset_to_set(&mpp[mpp_num], offset, 0);
+        }
+        for(uint8_t dep_num = 0; dep_num < (DEP_AD8 - DEP_AD1 + 1); dep_num++){
+          offset = (dec_inc_flag) ? dep_ad[dep_num].bound_to_set[0] - 1 : dep_ad[dep_num].bound_to_set[0] + 1; 
+          dep_win_bnd_offset_to_set(&dep_ad[dep_num], offset, 0);
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec win bounds 1 <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+      case 0x0305:
+      case 0x0306:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
+          offset = (dec_inc_flag) ? mpp[mpp_num].bound_to_set[1] - 1 : mpp[mpp_num].bound_to_set[1] + 1; 
+          mpp_win_bnd_offset_to_set(&mpp[mpp_num], offset, 1);
+        }
+        for(uint8_t dep_num = 0; dep_num < (DEP_AD8 - DEP_AD1 +1); dep_num++){
+          offset = (dec_inc_flag) ? dep_ad[dep_num].bound_to_set[1] - 1 : dep_ad[dep_num].bound_to_set[1] + 1; 
+          dep_win_bnd_offset_to_set(&dep_ad[dep_num], offset, 1);
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec win bounds 2 <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+      case 0x0307:
+      case 0x0308:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
+          offset = (dec_inc_flag) ? mpp[mpp_num].bound_to_set[2] - 1 : mpp[mpp_num].bound_to_set[2] + 1; 
+          mpp_win_bnd_offset_to_set(&mpp[mpp_num], offset, 2);
+        }
+        for(uint8_t dep_num = 0; dep_num < (DEP_AD8 - DEP_AD1 +1); dep_num++){
+          offset = (dec_inc_flag) ? dep_ad[dep_num].bound_to_set[2] - 1 : dep_ad[dep_num].bound_to_set[2] + 1; 
+          dep_win_bnd_offset_to_set(&dep_ad[dep_num], offset, 2);
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec win bounds 3 <%d> \n", now(), cmd_num, dec_inc_flag);
         break;
       //
       case 0x0401:
@@ -413,6 +473,42 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         pwr_ch_half_set_choosing(&pwr.ch[PWR_DEP_MKKD], halfset_num);
         printf("%s: pcu cmd <0x%04X> - set MKKD halfset to <%d> \n", now(), cmd_num, halfset_num);
         break;
+
+      case 0x0801:
+      case 0x0802:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for (uint8_t num = 0; num < 6; num++){
+          offset = (dec_inc_flag) ? (mpp[mpp_dev_arr[num]].offset_to_set - 50) : (mpp[mpp_dev_arr[num]].offset_to_set + 50);
+          mpp_write_offset_to_set(&mpp[mpp_dev_arr[num]], offset );
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec offset MPP-27 and DNP  <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+      case 0x0803:
+      case 0x0804:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for (uint8_t num = 0; num < 2; num++){
+          offset = (dec_inc_flag) ? (mpp[drp_dev_arr[num]].offset_to_set - 50) : (mpp[drp_dev_arr[num]].offset_to_set + 50);
+          mpp_write_offset_to_set(&mpp[drp_dev_arr[num]], offset );
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec offset DRP  <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+      case 0x0805:
+      case 0x0806:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        for (uint8_t num = 0; num < 7; num++){
+          offset = (dec_inc_flag) ? (dep_ad[dep_ad_dev_arr[num]].offset_to_set - 50) : (dep_ad[dep_ad_dev_arr[num]].offset_to_set + 50);
+          dep_write_offset_to_set(&dep_ad[dep_ad_dev_arr[num]], offset );
+        }
+        printf("%s: pcu cmd <0x%04X> - inc|dec offset DEP AD RP (exclude 6-th) <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+      case 0x0807:
+      case 0x0808:
+        dec_inc_flag = ((cmd_num & 0x0F) % 2) ? 1 : 0;
+        offset = (dec_inc_flag) ? (dep_ad[5].offset_to_set - 50) : (dep_ad[5].offset_to_set + 50);
+        dep_write_offset_to_set(&dep_ad[5], offset );
+        printf("%s: pcu cmd <0x%04X> - inc|dec offset DEP AD RP (just 6-th) <%d> \n", now(), cmd_num, dec_inc_flag);
+        break;
+
       default:
         printf("%s: unknown pcu cmd \n", now());
         break;

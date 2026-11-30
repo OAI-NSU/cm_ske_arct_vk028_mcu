@@ -30,7 +30,7 @@
 #define MPP_EVENT_MATRIX_REC_DATA_READY     (1 << 7)
 #define MPP_EVENT_WINDOW_REC_DATA_READY     (1 << 8)
 
-/// костыль для работы с отдельными каналами МПП
+// костыль для работы с отдельными каналами МПП
 #define MPP_CHANNEL_REQUEST_SHIFT_MS (1000)
 
 #define MPP_RP_BODY_ARRAY_SIZE        (12)
@@ -39,6 +39,9 @@
 #define MPP_WIN_BND_DEFAULT_1 0x01
 #define MPP_WIN_BND_DEFAULT_2 0x08
 #define MPP_WIN_BND_DEFAULT_3 0x20
+
+#define MPP_OFFSET_MAX        (0x0FFF)
+#define MPP_OFFSET_MIN        (0x00)
 
 /**
  * @brief  данная нумерация является общей для всей периферии и позволяет в общих списках понять смещение данного устройства
@@ -199,6 +202,7 @@ typedef struct
   //
   uint16_t pwr_off_bound, mode, const_mode, mpp_max_survey_ena; // данные установки
   uint16_t offset_to_set;
+  uint16_t def_offset_to_set;
   uint16_t loaded_offset;
   float offs_float;
   uint32_t arch_cnt;
@@ -248,7 +252,10 @@ int8_t mpp_process_tp(void *ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 int8_t mpp_frame_forming(typeMPPStruct *mpp_ptr, uint8_t arch_frame);
 void mpp_mko_frame_forming(typeMPPStruct* mpp_ptr);
 void mpp_set_calibr(typeMPPStruct* mpp_ptr, float k, float b);
-void mpp_write_offset_to_set(typeMPPStruct* mpp_ptr, uint16_t offset_to_set);
+void mpp_write_offset_to_set(typeMPPStruct* mpp_ptr, int32_t offset_to_set);
+void mpp_write_offset_to_default(typeMPPStruct* mpp_ptr);
+void mpp_win_bnd_offset_to_set(typeMPPStruct* mpp_ptr, int32_t bnd_val, uint8_t num);
+void mpp_win_bnd_offset_to_default(typeMPPStruct* mpp_ptr);
 //
 void mpp_time_set(typeMPPStruct *mpp_ptr, uint32_t time_s);
 void mpp_on_off(typeMPPStruct *mpp_ptr, uint32_t on_off);

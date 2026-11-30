@@ -87,7 +87,7 @@ typedef struct
 
   type_PCU_Timer timer[2];
 
-  uint8_t last_cmd_num[2];
+  uint8_t last_cmd_num[2], current_cmd_num[2];
   uint8_t cmd_ready;
   uint8_t current_lvl;
   uint8_t cmd_num_on_level[2];

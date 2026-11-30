@@ -162,8 +162,8 @@ void pcu_cmd_reset(type_GPIO_PCU* pcu_ptr)
   pcu_timer_init(&pcu_ptr->timer[0]);
   pcu_timer_init(&pcu_ptr->timer[1]);
   //
-  pcu_ptr->last_cmd_num[0] = 0;
-  pcu_ptr->last_cmd_num[1] = 0;
+  pcu_ptr->current_cmd_num[0] = 0;
+  pcu_ptr->current_cmd_num[1] = 0;
   pcu_ptr->cmd_ready = 0;
   pcu_ptr->current_lvl = 0;
   for (uint8_t lvl_num = 0; lvl_num < 2; lvl_num++){
@@ -204,8 +204,10 @@ uint8_t pcu_extract_event(type_GPIO_PCU* pcu_ptr)
 int8_t pcu_cmd_registration(type_GPIO_PCU* pcu_ptr)
 {
   if ((pcu_ptr->cmd_num_on_level[0] <= PСU_CMD_PER_LVL_NUMS) && (pcu_ptr->cmd_num_on_level[0] <= PСU_CMD_PER_LVL_NUMS)){
-    pcu_ptr->last_cmd_num[0] = pcu_ptr->cmd_num_on_level[0];
-    pcu_ptr->last_cmd_num[1] = pcu_ptr->cmd_num_on_level[1];
+    pcu_ptr->current_cmd_num[0] = pcu_ptr->cmd_num_on_level[0];
+    pcu_ptr->current_cmd_num[1] = pcu_ptr->cmd_num_on_level[1];
+    pcu_ptr->last_cmd_num[0] = pcu_ptr->current_cmd_num[0];
+    pcu_ptr->last_cmd_num[1] = pcu_ptr->current_cmd_num[1];
     pcu_ptr->cmd_ready = 1;
     return 1;
   }
@@ -226,7 +228,7 @@ int16_t pcu_cmd_extraction(type_GPIO_PCU* pcu_ptr)
 {
   if(pcu_ptr->cmd_ready){
     pcu_ptr->cmd_ready = 0;
-    return ((pcu_ptr->last_cmd_num[0] & 0xFF) << 8) | (pcu_ptr->last_cmd_num[1] & 0xFF);
+    return ((pcu_ptr->current_cmd_num[0] & 0xFF) << 8) | (pcu_ptr->current_cmd_num[1] & 0xFF);
   }
   return 0;
 }

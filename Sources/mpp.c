@@ -46,10 +46,8 @@ void mpp_init(	typeMPPStruct* mpp_ptr,
 	mpp_ptr->self_num = self_num;
 	mpp_ptr->global_frame_num_ptr = gl_fr_num;
 	// установка параметров по умолчанию
-	mpp_ptr->offset_to_set = offset;
-	mpp_ptr->bound_to_set[0] = MPP_WIN_BND_DEFAULT_1;
-	mpp_ptr->bound_to_set[1] = MPP_WIN_BND_DEFAULT_2;
-	mpp_ptr->bound_to_set[2] = MPP_WIN_BND_DEFAULT_3;
+	mpp_ptr->def_offset_to_set = offset;
+	mpp_ptr->offset_to_set = mpp_ptr->def_offset_to_set;
 	// работы с циклограммами  МПП
 	mpp_meas_cycl_init(mpp_ptr);
 	mpp_arch_frame_cycl_init(mpp_ptr);
@@ -79,6 +77,7 @@ void mpp_reset_parameters(typeMPPStruct* mpp_ptr)
 	mpp_ptr->rec_ptr = 0;
 	//
 	mpp_ptr->offset_to_set = 0; 
+	mpp_ptr->def_offset_to_set = 0; 
 	mpp_ptr->offs_float = 0; 
 	memset(mpp_ptr->bound_to_set, 0x00, sizeof(mpp_ptr->bound_to_set));
 	mpp_ptr->pwr_off_bound = 0; 
@@ -101,6 +100,10 @@ void mpp_reset_parameters(typeMPPStruct* mpp_ptr)
 	mpp_ptr->mpp_max_survey_ena = 0;
 	//
 	mpp_ptr->sh_vol = NULL;
+	//
+	mpp_ptr->bound_to_set[0] = MPP_WIN_BND_DEFAULT_1;
+	mpp_ptr->bound_to_set[1] = MPP_WIN_BND_DEFAULT_2;
+	mpp_ptr->bound_to_set[2] = MPP_WIN_BND_DEFAULT_3;
 }
 
 /**
@@ -188,9 +191,53 @@ void mpp_set_calibr(typeMPPStruct* mpp_ptr, float k, float b)
 	* @param  mpp_ptr указатель на структуру управления
 	* @param  offset уровень срабатывания в квантах АЦП
   */
-void mpp_write_offset_to_set(typeMPPStruct* mpp_ptr, uint16_t offset_to_set)
+void mpp_write_offset_to_set(typeMPPStruct* mpp_ptr, int32_t offset_to_set)
 {
-	mpp_ptr->offset_to_set = offset_to_set;
+	if (offset_to_set > MPP_OFFSET_MAX){
+		offset_to_set = MPP_OFFSET_MAX;
+	}
+	else if (offset_to_set < MPP_OFFSET_MIN){
+		offset_to_set = MPP_OFFSET_MIN;
+	}
+
+	mpp_ptr->offset_to_set = (offset_to_set >= 0) ? offset_to_set : 0;
+}
+
+/**
+  * @brief  установка значения offset по умолчанию
+	* @param  mpp_ptr указатель на структуру управления
+	* @param  offset уровень срабатывания в квантах АЦП
+  */
+void mpp_write_offset_to_default(typeMPPStruct* mpp_ptr)
+{
+	mpp_ptr->offset_to_set = mpp_ptr->def_offset_to_set;
+}
+
+/**
+ * @brief 
+ * 
+ * @param mpp_ptr 
+ * @param bnd_arr
+ */
+void mpp_win_bnd_offset_to_set(typeMPPStruct* mpp_ptr, int32_t bnd_val, uint8_t num)
+{
+	if (num < 3){
+		if (bnd_val > (uint16_t)(MPP_OFFSET_MAX >> 4)) { bnd_val = (uint16_t)(MPP_OFFSET_MAX >> 4); }
+		else if (bnd_val < (uint16_t)(MPP_OFFSET_MIN >> 4)) { bnd_val = (uint16_t)(MPP_OFFSET_MIN >> 4); }	
+		mpp_ptr->bound_to_set[num] = (bnd_val >= 0) ? bnd_val : 0;
+	}
+}
+
+/**
+ * @brief 
+ * 
+ * @param mpp_ptr 
+ */
+void mpp_win_bnd_offset_to_default(typeMPPStruct* mpp_ptr)
+{
+	mpp_ptr->bound_to_set[0] = MPP_WIN_BND_DEFAULT_1;
+	mpp_ptr->bound_to_set[1] = MPP_WIN_BND_DEFAULT_2;
+	mpp_ptr->bound_to_set[2] = MPP_WIN_BND_DEFAULT_3;
 }
 
 /**
