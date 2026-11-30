@@ -25,7 +25,7 @@
 //***Общие настройки***//
 
 //версия прошивки
-#define CM_SW_VERSION 			  "0.19"
+#define CM_SW_VERSION 			  "0.20"
 // номер устройства
 #define FRAME_DEV_ID 			    235 // 235 236 237 238 239
 #define FRAME_DEV_ID_ALT 			236 // дополнительный dev_id для расширения пула типов кадров
@@ -281,6 +281,9 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         cm.ctrl.rst_cnter = 0;
         cm.global_frame_num = 0;
         pwr_update_default_state(&pwr);
+        for(uint8_t num=0; num<MPP_DEV_NUM; num++){
+          mpp_arch_mem_init(&mpp[num]);
+        }
         printf("%s: pcu cmd <0x%04X> - cm init \n", now(), cmd_num);
         break;
       case 0x0103:
@@ -288,6 +291,9 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         fr_mem_set_rd_ptr(&cm.mem, 0);
         fr_mem_set_wr_ptr(&cm.mem, 0);
         cm.global_frame_num = 0;
+        for(uint8_t num=0; num<MPP_DEV_NUM; num++){
+          mpp_arch_mem_init(&mpp[num]);
+        }
         printf("%s: pcu cmd <0x%04X> - mem init \n", now(), cmd_num);
         break;
       case 0x0104:
