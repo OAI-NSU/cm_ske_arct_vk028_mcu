@@ -293,7 +293,7 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 		}
 		//TODO: контроль передачи данных для ускоренного режима, переделать для DEP_AD *(uint16_t*)&interface->shared_mem[DEP*128 + 64] = cm_ptr->ctrl.intervals_us[CM_INTERV_MEAS]/1000000;
 		// обработка состояния СТМ
-		if(cm_ptr->pwr_ptr->ch[PWR_BE].current_fp_mA > 850) {
+		if(cm_ptr->pwr_ptr->ch[PWR_BE].current_fp_mA < 850) {
 			stm_single_ch_temporary_set(cm_ptr->stm_ptr, STM_KTPSKE, 1, 2000);
 		}
 		if ((cm_ptr->ib_ptr->alive_status) || (cm_ptr->mko_bc_ptr->alive_status)) {
