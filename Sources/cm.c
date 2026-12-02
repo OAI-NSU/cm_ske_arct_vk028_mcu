@@ -70,6 +70,8 @@ void cm_init(
 	cm_ptr->half_set_num = gpio_get(cm_ptr->hs_io_ptr);
 	cm_set_clear_status(cm_ptr, CM_STATUS_CFG_HALF_SET, cm_ptr->half_set_num & 0x01);
 	stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KNPSKE, 1);
+	stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KTPSKE, 0);
+	stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KPSKE, 0);
 	//
 	cm_ptr->device_number = device_number;
 	cm_ptr->sw_version = get_version_from_str(ver_str);
@@ -248,8 +250,8 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 			cm_ptr->ctrl.speedy_mode_state = 0;
 			cm_ptr->ctrl.speedy_mode_timeout = 0; 
 		}
-		//stm
-		stm_process(cm_ptr->stm_ptr, cm_ptr->call_interval_us/1000);
+		// обработка состояния МКО устройств на шине
+		mko_bc_alive_processor(cm_ptr->mko_bc_ptr, cm_ptr->call_interval_us/1000);
 		// user code end
 		retval = 1;
 	}
@@ -290,6 +292,16 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 			*(uint16_t*)&interface->shared_mem[uint8_var*128 + 64] = cm_ptr->ctrl.intervals_us[CM_INTERV_MEAS]/1000000;
 		}
 		//TODO: контроль передачи данных для ускоренного режима, переделать для DEP_AD *(uint16_t*)&interface->shared_mem[DEP*128 + 64] = cm_ptr->ctrl.intervals_us[CM_INTERV_MEAS]/1000000;
+		// обработка состояния СТМ
+		if(cm_ptr->pwr_ptr->ch[PWR_BE].current_fp_mA > 850) {
+			stm_single_ch_temporary_set(cm_ptr->stm_ptr, STM_KTPSKE, 1, 2000);
+		}
+		if ((cm_ptr->ib_ptr->alive_status) || (cm_ptr->mko_bc_ptr->alive_status)) {
+			stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KPSKE, 1);
+		}
+		else{
+			stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KPSKE, 0);
+		}
 		// user code end
 		retval = 1;
 	}

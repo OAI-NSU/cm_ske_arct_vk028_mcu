@@ -12,6 +12,8 @@
 #define MKO_BC_MODE_WRITE 0
 #define MKO_BC_MODE_READ 1
 
+#define MKO_BC_ALIVE_STATUS_TIMEOUT_MS 	(20000)
+
 typedef enum{
 	TFRST_SUCCESS, TFRST_RT_NANSW, TFRST_RT2_NANSW, TFRST_ERROR_BITS, 
 	TFRST_PROTOCOL_ERR, TFRST_DESC_ERR, TFRST_DMA_ERR, TFRST_LB_ERR, 
@@ -194,6 +196,9 @@ typedef struct
 	uint8_t error;
 	uint8_t error_cnt;
 	//
+	uint32_t alive_status;
+	uint32_t alive_timeout[32];
+	//
 	int need_to_process_flag;
 }typeMKOBCStruct;
 
@@ -207,6 +212,9 @@ uint8_t mko_bc_transaction_start_with_bus_find(typeMKOBCStruct *mko_ptr, uint8_t
 uint8_t mko_bc_transaction_start(typeMKOBCStruct *mko_ptr, uint8_t mode, uint8_t addr, uint8_t subaddr, uint16_t* data, uint8_t leng);
 uint8_t mko_bc_transaction_start_by_cw(typeMKOBCStruct *mko_ptr, uint16_t cw_var, uint16_t* data);
 uint8_t mko_bc_change_bus(typeMKOBCStruct *mko_ptr);
+
+void mko_bc_alive_succes_processor(typeMKOBCStruct *mko_ptr, uint32_t mko_addr);
+void mko_bc_alive_processor(typeMKOBCStruct *mko_ptr, uint32_t interval_ms);
 //
 void mko_bc_get_error(typeMKOBCStruct *mko_ptr, uint8_t* error, uint8_t* error_cnt);
 

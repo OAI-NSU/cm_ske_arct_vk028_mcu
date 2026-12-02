@@ -70,6 +70,9 @@ void mko_bc_init(typeMKOBCStruct *mko_ptr)
   mko_ptr->error = 0x00;
   mko_ptr->error_cnt = 0x00;
   //
+  memset((uint8_t*)&mko_ptr->alive_timeout, 0xFE, sizeof(mko_ptr->alive_timeout));
+	mko_ptr->alive_status = 0;
+  //
   mko_ptr->inst = (MILSTD_TypeDef_Simple*)MILSTD1;
 }
 
@@ -207,6 +210,7 @@ uint8_t mko_bc_transaction_start_by_cw(typeMKOBCStruct *mko_ptr, uint16_t cw_var
       result.u32 = mko_bc_rx(mko_ptr, cw.field.addr, cw.field.sub_addr, leng, data);
       switch (result.uf.tfrst){
         case TFRST_SUCCESS:
+          mko_bc_alive_succes_processor(mko_ptr, cw.field.addr);
           return 1;
         default:
           memset((uint8_t*)data, 0xFE, leng*2);
@@ -219,6 +223,7 @@ uint8_t mko_bc_transaction_start_by_cw(typeMKOBCStruct *mko_ptr, uint16_t cw_var
       result.u32 = mko_bc_tx(mko_ptr, cw.field.addr, cw.field.sub_addr, cw.field.leng, data);
       switch (result.uf.tfrst){
         case TFRST_SUCCESS:
+          mko_bc_alive_succes_processor(mko_ptr, cw.field.addr);
           return 1;
         case TFRST_ERROR_BITS:
           //TODO: возможно стоит дополнительно разобрать бит занятости
@@ -249,6 +254,39 @@ uint8_t mko_bc_change_bus(typeMKOBCStruct *mko_ptr)
   // меняем значение на противоположное
   mko_ptr->used_bus = (mko_ptr->used_bus == MKO_BC_BUS_A) ? MKO_BC_BUS_B : MKO_BC_BUS_A;
   return mko_ptr->used_bus;
+}
+
+/**
+ * @brief обработка успешной транзакции МКО с точки зрения проверки наличия устройства на шине
+ * 
+ * @param mko_ptr 
+ * @param mko_addr 0-30 - по ГОСТ на МКО, 31 - широковещательный,  его отбрасываем
+ */
+void mko_bc_alive_succes_processor(typeMKOBCStruct *mko_ptr, uint32_t mko_addr)
+{
+  if (mko_addr <= 30){
+    mko_ptr->alive_timeout[mko_addr] = 0;
+  }
+}
+
+/**
+ * @brief обработка успешной транзакции МКО с точки зрения проверки наличия устройства на шине
+ * 
+ * @param mko_ptr 
+ * @param interval_ms интервал вызова данной функции относительно прошлого вызова
+ */
+void mko_bc_alive_processor(typeMKOBCStruct *mko_ptr, uint32_t interval_ms)
+{
+  // отслеживание жизни на шине
+  for(uint8_t num = 0; num <= 30; num++){
+    if(mko_ptr->alive_timeout[num] < MKO_BC_ALIVE_STATUS_TIMEOUT_MS){
+      mko_ptr->alive_timeout[num] += interval_ms;
+      mko_ptr->alive_status |= (1u << num);
+    }
+    else{
+      mko_ptr->alive_status &= ~(1u << num);
+    }
+  }
 }
 
 /**

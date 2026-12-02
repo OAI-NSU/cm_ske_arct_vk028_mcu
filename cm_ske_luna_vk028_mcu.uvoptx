@@ -195,6 +195,11 @@
           <WinNumber>1</WinNumber>
           <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\gmpp.gmpp_used_device_flag</ItemText>
         </Ww>
+        <Ww>
+          <count>9</count>
+          <WinNumber>1</WinNumber>
+          <ItemText>ib</ItemText>
+        </Ww>
       </WatchWindow1>
       <WatchWindow2>
         <Ww>
@@ -276,6 +281,11 @@
           <count>15</count>
           <WinNumber>2</WinNumber>
           <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\gmpp.gmpp_used_device_flag</ItemText>
+        </Ww>
+        <Ww>
+          <count>16</count>
+          <WinNumber>2</WinNumber>
+          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\pcu.last_cmd_num</ItemText>
         </Ww>
       </WatchWindow2>
       <MemoryWindow1>

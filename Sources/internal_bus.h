@@ -59,6 +59,8 @@
 #define MB_TRANSACTION_READ					      0x01
 #define MB_TRANSACTION_IDLE 				      0x00
 
+#define MB_ALIVE_STATUS_TIMEOUT_MS        20000
+
 #define MB_BUFFER_SIZE                    256
 
 
@@ -115,6 +117,8 @@ typedef struct
   uint32_t rx_counter;
   uint32_t error_status, nans_status;
   uint8_t error_counter, nans_counter;
+  uint32_t alive_status;
+  uint32_t alive_timeout[32];
   uint8_t transaction_type;
   uint8_t global_dbg_flag;
   //

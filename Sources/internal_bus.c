@@ -42,6 +42,16 @@ int8_t ib_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 		ib_ptr->last_call_time_us = time_us;
 		//! транзакция, которая ожидает команд по ВШ для управления ЦМ из вне (например из КПА)
 		ib_run_transaction(ib_ptr, MB_DEV_ID_NU, MB_F_CODE_IDLE, NULL, NULL, NULL);
+		// отслеживание жизни на шине
+		for(uint8_t num = 0; num < 32; num++){
+			if(ib_ptr->alive_timeout[num] < MB_ALIVE_STATUS_TIMEOUT_MS){
+				ib_ptr->alive_timeout[num] += ib_ptr->call_interval_us/1000.;
+				ib_ptr->alive_status |= (1u << num);
+			}
+			else{
+				ib_ptr->alive_status &= ~(1u << num);
+			}
+		}
 		//
 		return 1;
 	}
@@ -76,6 +86,9 @@ void ib_reset_parameters(typeIBStruct* ib_ptr)
 	memset((uint8_t*)&ib_ptr->rx_frame, 0x00, sizeof(typeModBusFrameStruct));
 	memset((uint8_t*)&ib_ptr->tx_frame, 0x00, sizeof(typeModBusFrameStruct));
 	memset((uint8_t*)&ib_ptr->command_frame, 0x00, sizeof(typeModBusFrameStruct));
+	//
+	memset((uint8_t*)&ib_ptr->alive_timeout, 0xFE, sizeof(ib_ptr->alive_timeout));
+	ib_ptr->alive_status = 0;
 }
 
 
@@ -175,10 +188,13 @@ int8_t ib_run_transaction(typeIBStruct* ib_ptr, uint8_t dev_id, uint8_t f_code, 
 		//
 		switch(__ib_parsing_rx_data(ib_ptr, ib_ptr->rx_data, ib_ptr->rx_len, ib_ptr->transaction_type)){
 			case(MB_UART_RX_STATUS_OK):
+				if (ib_ptr->transaction_type != MB_TRANSACTION_IDLE){
+					if (ib_ptr->tx_frame.dev_id < 32) ib_ptr->alive_timeout[ib_ptr->tx_frame.dev_id] = 0; 
+				}
 				return 1;
 			case(MB_UART_RX_STATUS_LENGTH):
 				if (dev_id != MB_DEV_ID_NU){
-					ib_ptr->nans_status |= (1<<dev_id);
+					ib_ptr->nans_status |= (1u<<dev_id);
 					ib_ptr->nans_counter += 1;
 					// if(dev_id == 4){
  					//  	__BKPT(0);
