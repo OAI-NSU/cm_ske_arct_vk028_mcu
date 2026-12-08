@@ -223,6 +223,9 @@ typedef struct
   typeMPPRecParc_full last_rec_full_parsed[2];
   uint16_t last_rec_cnt;
   //
+  uint32_t mpp_frame_cnter;
+  uint32_t rp_frame_cnter;
+  //
   typeMPPMatrixVal matrix_raw;
   typeMPPWindowChannel win_raw;
   // general

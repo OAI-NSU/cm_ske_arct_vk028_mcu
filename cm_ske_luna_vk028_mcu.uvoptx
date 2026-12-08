@@ -193,11 +193,6 @@
         <Ww>
           <count>8</count>
           <WinNumber>1</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\gmpp.gmpp_used_device_flag</ItemText>
-        </Ww>
-        <Ww>
-          <count>9</count>
-          <WinNumber>1</WinNumber>
           <ItemText>ib</ItemText>
         </Ww>
       </WatchWindow1>
@@ -250,42 +245,47 @@
         <Ww>
           <count>9</count>
           <WinNumber>2</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\adc.data[0]</ItemText>
+          <ItemText>mpp</ItemText>
         </Ww>
         <Ww>
           <count>10</count>
           <WinNumber>2</WinNumber>
-          <ItemText>mpp</ItemText>
+          <ItemText>mpp[0].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>11</count>
           <WinNumber>2</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\dep_ad[4].sh_vol-&gt;fd.matrix_rec.time</ItemText>
+          <ItemText>mpp[1].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>12</count>
           <WinNumber>2</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\dep_ad[4].sh_vol-&gt;fd.matrix_rec.amplitude</ItemText>
+          <ItemText>mpp[2].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>13</count>
           <WinNumber>2</WinNumber>
-          <ItemText>cm.mem.write_ptr</ItemText>
+          <ItemText>mpp[3].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>14</count>
           <WinNumber>2</WinNumber>
-          <ItemText>cm.mem.read_ptr</ItemText>
+          <ItemText>mpp[4].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>15</count>
           <WinNumber>2</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\gmpp.gmpp_used_device_flag</ItemText>
+          <ItemText>mpp[5].mpp_frame_cnter</ItemText>
         </Ww>
         <Ww>
           <count>16</count>
           <WinNumber>2</WinNumber>
-          <ItemText>\\cm_ske_arct_vk028_mcu\Sources/main.c\pcu.last_cmd_num</ItemText>
+          <ItemText>mpp[6].mpp_frame_cnter</ItemText>
+        </Ww>
+        <Ww>
+          <count>17</count>
+          <WinNumber>2</WinNumber>
+          <ItemText>mpp[7].mpp_frame_cnter</ItemText>
         </Ww>
       </WatchWindow2>
       <MemoryWindow1>
@@ -1252,7 +1252,7 @@
 
   <Group>
     <GroupName>TaskPlanner</GroupName>
-    <tvExp>0</tvExp>
+    <tvExp>1</tvExp>
     <tvExpOptDlg>0</tvExpOptDlg>
     <cbSel>0</cbSel>
     <RteFlg>0</RteFlg>

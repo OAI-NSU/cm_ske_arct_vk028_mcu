@@ -90,6 +90,9 @@ void dep_reset_parameters(typeDEPStruct* dep_ptr)
 	dep_ptr->current_meas_interval = 0;  // данные для хранения измерительного интервала
   	dep_ptr->rec_num_to_meas_int_change = 0;  // данные для хранения измерительного интервала
 	dep_ptr->win_flag_ready = 0;
+	//
+	dep_ptr->dep_frame_cnter = 0;
+	dep_ptr->rp_frame_cnter = 0;
 }
 
 /**
@@ -188,6 +191,7 @@ int8_t dep_frame_forming(typeDEPStruct* dep_ptr)
 			//
 			dep_mko_frame_forming(dep_ptr);
 			dep_frame_write_fifo(dep_ptr, &dep_ptr->frame.raw);
+			dep_ptr->dep_frame_cnter ++;
 			return 1;
 		}
 		else{
@@ -584,6 +588,7 @@ void dep_rp_frame_forming(typeDEPStruct* dep_ptr)
 		//
 		dep_rp_mko_frame_forming(dep_ptr);
 		dep_frame_write_fifo(dep_ptr, &dep_ptr->rp_frame.raw);
+		dep_ptr->rp_frame_cnter ++;
 	}
 }
 
@@ -727,7 +732,7 @@ void dep_meas_cycl_init(typeDEPStruct* dep_ptr)
 	// циклограмма инициализации МПП
 	cyclo_init(&dep_ptr->meas_cyclo, "dep");
 	//
-	*(uint16_t*)(&data[0]) = 2;
+	*(uint16_t*)(&data[0]) = 3;
 	cyclo_add_step(&dep_ptr->meas_cyclo, dep_meas_cycl_struct_start, (void*)dep_ptr, 0, 100, data);
 	//
 	cyclo_add_step(&dep_ptr->meas_cyclo, dep_meas_cycl_rp_form_data, (void*)dep_ptr, 0, 100, data);

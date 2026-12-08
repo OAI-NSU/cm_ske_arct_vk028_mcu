@@ -206,6 +206,7 @@ typedef struct
   typeDEPProcess ch[2];
   typeDEPAcqValue last_meas;
   float last_field[2], last_freq[2];
+  uint32_t dep_frame_cnter, rp_frame_cnter;
   // mko data
   typeDepAdFrameUnion dep_ad_frame;
   // fifo для обработки данных ДЭП

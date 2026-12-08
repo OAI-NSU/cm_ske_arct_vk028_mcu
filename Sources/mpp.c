@@ -104,6 +104,9 @@ void mpp_reset_parameters(typeMPPStruct* mpp_ptr)
 	mpp_ptr->bound_to_set[0] = MPP_WIN_BND_DEFAULT_1;
 	mpp_ptr->bound_to_set[1] = MPP_WIN_BND_DEFAULT_2;
 	mpp_ptr->bound_to_set[2] = MPP_WIN_BND_DEFAULT_3;
+	//
+	mpp_ptr->mpp_frame_cnter = 0;
+	mpp_ptr->rp_frame_cnter = 0;
 }
 
 /**
@@ -270,6 +273,7 @@ int8_t mpp_frame_forming(typeMPPStruct* mpp_ptr, uint8_t arch_frame)
 		else if (arch_frame) {
 			mpp_ptr->arch_frame_data_ready = 1;
 		}
+		mpp_ptr->mpp_frame_cnter ++;
 		return 1;
 	}
 	else{
@@ -536,6 +540,7 @@ void mpp_rp_frame_forming(typeMPPStruct* mpp_ptr)
 	mpp_rp_mko_frame_forming(mpp_ptr);
 	//
 	mpp_ptr->rp_frame_data_ready = 1;
+	mpp_ptr->rp_frame_cnter++;
 }
 
 /**

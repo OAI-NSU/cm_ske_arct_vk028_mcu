@@ -43,9 +43,9 @@ enum cm_interval_list
 	CM_INTERV_NUMBER
 };
 
-#define DEFAULT_CM_INTERV_VALUES_S				{10, 	120, 	2, 		10, 	1, 		120}
+#define DEFAULT_CM_INTERV_VALUES_S					{120, 	120, 	2, 		10, 	1, 		120}
 // #define DEFAULT_CM_INTERV_VALUES_S					{5, 	5,	 	2, 		10, 	1, 		120}
-#define DEFAULT_CM_DEFAULT_START_TIME_S				{15, 	15,		16, 	16, 	16, 	120}
+#define DEFAULT_CM_DEFAULT_START_TIME_S				{14, 	15,		16, 	16, 	16, 	120}
 
 
 #define CM_EVENT_MEAS_INTERVAL_START       			(1<<0)
@@ -112,6 +112,8 @@ enum cm_interval_list
 #define CM_FR_TYPE_ALT_DEP_AD_7_RP 							(14)
 #define CM_FR_TYPE_ALT_DEP_AD_8_RP 							(15)
 
+
+#define CM_FR_POOL_LEN 										(32)
 // debug interface that based on IB
 #define CM_SELF_MB_ID  (1)  // для отладочных команд
 
@@ -175,7 +177,8 @@ typedef  struct
 	//
 	uint16_t gmpp_flags; 				//+46
 	uint16_t pwr_ch_hs_flags; 			//+48
-	uint8_t reserve[2]; 				//+50
+	uint8_t last_pcu_cmd; 				//+50
+	uint8_t reserve[1]; 				//+51
 }typeCMFrameReport;	//! 52 - общая длина
 
 #pragma pack(pop)
@@ -284,6 +287,7 @@ typedef struct
 	uint32_t global_frame_num;  //сквозной номер для формируемых кадров
 	uint8_t const_mode;
 	uint8_t ddii_pwr_on_flag;
+	uint32_t frames_cnter[CM_FR_POOL_LEN]; 
 	//
 	typeCMControlStruct ctrl;
 	//
@@ -322,7 +326,7 @@ int8_t cm_read_fifo(typeCMModel* cm_ptr, typeFrameStruct* frame);
 int8_t cm_interval_processor(typeCMModel* cm_ptr, uint8_t interval_id, uint64_t time_us);
 // Управление настройками работы ЦМ
 void cm_set_interval_value(typeCMModel* cm_ptr, uint16_t interval_number, uint16_t interval_value_s);
-void cm_set_speedy_mode(typeCMModel* cm_ptr, uint16_t speedy_mask, uint16_t time_s);
+void cm_set_speedy_mode(typeCMModel* cm_ptr, uint32_t speedy_mask, uint16_t time_s);
 //работа с системном кадром
 void cm_frame_forming(typeCMModel* cm_ptr);
 // Отладка через ВШ
@@ -334,7 +338,7 @@ uint8_t cm_set_clear_status(typeCMModel* cm_ptr, uint8_t status, uint8_t set_cle
 // Внутренние рабочие функции
 void _buff_rev16(uint16_t *buff, uint8_t leng_16);
 uint8_t uint16_to_log2_uint8_t(uint16_t var);
-uint16_t get_val_from_bound(uint16_t val, uint16_t min, uint16_t max); //если число внутри границ - используется оно, если нет, то ближайшая граница
+uint32_t get_val_from_bound(uint16_t val, uint16_t min, uint16_t max); //если число внутри границ - используется оно, если нет, то ближайшая граница
 uint16_t check_val_in_bound(uint16_t val, uint16_t min, uint16_t max);
 uint16_t get_version_from_str(char* var_str);
 

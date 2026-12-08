@@ -228,7 +228,7 @@ void cm_get_cfg(typeCMModel* cm_ptr)
   */
 int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceStruct* interface)
 {
-	int8_t device = 0;
+	int32_t device = 0;
 	uint8_t retval=0;
 	typeCMModel* cm_ptr = (typeCMModel*)ctrl_struct;
 	typeFrameStruct frame;
@@ -239,16 +239,17 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 		// user code begin
 		// управление ускоренным режимом
 		if ((cm_ptr->ctrl.speedy_mode_state) && (cm_ptr->ctrl.speedy_mode_timeout > 0)){
-			if  (cm_ptr->ctrl.speedy_mode_timeout >= cm_ptr->call_interval_us){
+			if  (cm_ptr->ctrl.speedy_mode_timeout > cm_ptr->call_interval_us){
 				cm_ptr->ctrl.speedy_mode_timeout -= cm_ptr->call_interval_us;
 			}
 			else{
 				cm_ptr->ctrl.speedy_mode_timeout = 0;
+				cm_ptr->ctrl.speedy_mode_state = 0;
 			}
 		}
 		else{
-			cm_ptr->ctrl.speedy_mode_state = 0;
 			cm_ptr->ctrl.speedy_mode_timeout = 0; 
+			cm_ptr->ctrl.speedy_mode_state = 0;
 		}
 		// обработка состояния МКО устройств на шине
 		mko_bc_alive_processor(cm_ptr->mko_bc_ptr, cm_ptr->call_interval_us/1000);
@@ -324,7 +325,7 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 			}
 			cm_ptr->ctrl.speedy_event = 0;
 		}
-		else if (cm_ptr->ctrl.meas_event){
+		if (cm_ptr->ctrl.meas_event){
 			for (device=0; device<DEV_NUM; device++){
 				if ((1<<device) & CM_DEVICE_MEAS_MODE_MASK){
 					if ((cm_ptr->ctrl.speedy_mode_state & (1<<device)) == 0){
@@ -510,16 +511,16 @@ void cm_set_interval_value(typeCMModel* cm_ptr, uint16_t interval_number, uint16
 {
 	switch(interval_number){
 		case(CM_INTERV_SYS):
-			cm_ptr->ctrl.intervals_us[CM_INTERV_SYS] = 1000000 * get_val_from_bound(interval_value_s, 5, 7200);
+			cm_ptr->ctrl.intervals_us[CM_INTERV_SYS] = 1000000ull * (uint64_t)get_val_from_bound(interval_value_s, 5, 7200);
 			break;
 		case(CM_INTERV_MEAS):
-			cm_ptr->ctrl.intervals_us[CM_INTERV_MEAS] = 1000000 * get_val_from_bound(interval_value_s, 5, 7200);
+			cm_ptr->ctrl.intervals_us[CM_INTERV_MEAS] = 1000000ull * (uint64_t)get_val_from_bound(interval_value_s, 5, 7200);
 			break;
 		case(CM_INTERVAL_SPEED): 
-			cm_ptr->ctrl.intervals_us[CM_INTERVAL_SPEED] = 1000000 * get_val_from_bound(interval_value_s, 1, 7200);
+			cm_ptr->ctrl.intervals_us[CM_INTERVAL_SPEED] = 1000000ull * (uint64_t)get_val_from_bound(interval_value_s, 1, 7200);
 			break;
 		case(CM_INTERVAL_DBG):
-			cm_ptr->ctrl.intervals_us[CM_INTERVAL_DBG] = 1000000 * get_val_from_bound(interval_value_s, 5, 7200);
+			cm_ptr->ctrl.intervals_us[CM_INTERVAL_DBG] = 1000000ull * (uint64_t)get_val_from_bound(interval_value_s, 5, 7200);
 			break;
 		case(CM_1S_INTERVAL):
 			//
@@ -534,10 +535,10 @@ void cm_set_interval_value(typeCMModel* cm_ptr, uint16_t interval_number, uint16
 	* запись 0 в speedy_mask отключает ускоренный
 	* @param  time_s работы ускоренного режима в с
   */
-void cm_set_speedy_mode(typeCMModel* cm_ptr, uint16_t speedy_mask, uint16_t time_s)
+void cm_set_speedy_mode(typeCMModel* cm_ptr, uint32_t speedy_mask, uint16_t time_s)
 {
-	cm_ptr->ctrl.speedy_mode_state = speedy_mask & CM_DEVICE_SPEEDY_MODE_MASK;
-	cm_ptr->ctrl.speedy_mode_timeout = get_val_from_bound(time_s, 1, 3600)*1000000; //приведение к мкс
+	cm_ptr->ctrl.speedy_mode_state = speedy_mask & cm_ptr->ctrl.speedy_mode_mask;
+	cm_ptr->ctrl.speedy_mode_timeout = (uint64_t)(get_val_from_bound(time_s, 0, 3600))*1000000ull; //приведение к мкс
 }
 
 // Раобота с системным кадром
@@ -585,6 +586,8 @@ void cm_frame_forming(typeCMModel* cm_ptr)
 		//
 		cm_ptr->frame.sys.body.gmpp_flags = (uint16_t)(*cm_ptr->gmpp_used_device_flag_ptr & 0xFFFFu);
 		cm_ptr->frame.sys.body.pwr_ch_hs_flags = (uint16_t)((cm_ptr->pwr_ptr->half_set >> PWR_DEP_AD1) & 0xFFFFu);
+		//
+		cm_ptr->frame.sys.body.last_pcu_cmd = ((cm_ptr->pcu_ptr->last_cmd_num[0] & 0xFu) << 4) | ((cm_ptr->pcu_ptr->last_cmd_num[1] & 0xFu) << 0);
 	}
 	//
 	cm_ptr->frame.raw.crc16 = frame_crc16((uint8_t*)&cm_ptr->frame.raw, sizeof(typeFrameStruct) - 2);
@@ -682,7 +685,7 @@ uint8_t uint16_to_log2_uint8_t(uint16_t var)
  * @param max 
  * @return uint16_t 
  */
-uint16_t get_val_from_bound(uint16_t val, uint16_t min, uint16_t max)
+uint32_t get_val_from_bound(uint16_t val, uint16_t min, uint16_t max)
 {
 	if (val > max) return max;
 	else if (val < min) return min;

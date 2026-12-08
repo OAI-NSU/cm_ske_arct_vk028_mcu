@@ -25,7 +25,7 @@
 //***Общие настройки***//
 
 //версия прошивки
-#define CM_SW_VERSION 			  "0.22"
+#define CM_SW_VERSION 			  "0.23"
 // номер устройства
 #define FRAME_DEV_ID 			    235 // 235 236 237 238 239
 #define FRAME_DEV_ID_ALT 			236 // дополнительный dev_id для расширения пула типов кадров
@@ -254,7 +254,7 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
 {
   uint16_t cmd_num = 0;
   uint32_t default_intervals[CM_INTERV_NUMBER] = DEFAULT_CM_INTERV_VALUES_S;
-  uint32_t intervals_60[CM_INTERV_NUMBER] = {10, 	60, 	2, 		10, 	1};
+  uint32_t intervals_60[CM_INTERV_NUMBER] = {60, 	60, 	2, 		10, 	1};
   uint32_t dbg_intervals[CM_INTERV_NUMBER] = {5, 	10, 	2, 		10, 	1};
 	uint8_t gmpp_num;
 	uint16_t pwr_mask, device_mask;
@@ -316,22 +316,22 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         break;
       //
 			case 0x0201:
-				cm_set_speedy_mode(cm_ptr, 0xFFFF, 0);
+				cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 0);
         for (uint8_t i_num = 0; i_num < CM_INTERV_NUMBER; i_num++) {cm_set_interval_value(cm_ptr, i_num, default_intervals[i_num]);}
         printf("%s: pcu cmd <0x%04X> - default intervals \n", now(), cmd_num);
         break;
 			case 0x0202:
-				cm_set_speedy_mode(cm_ptr, 0xFFFF, 0);
+				cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 0);
         for (uint8_t i_num = 0; i_num < CM_INTERV_NUMBER; i_num++) {cm_set_interval_value(cm_ptr, i_num, intervals_60[i_num]);}
         printf("%s: pcu cmd <0x%04X> - meas interval to 60s \n", now(), cmd_num);
         break;
 			case 0x0203:
-				cm_set_speedy_mode(cm_ptr, 0xFFFF, 0);
+				cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 0);
         for (uint8_t i_num = 0; i_num < CM_INTERV_NUMBER; i_num++) {cm_set_interval_value(cm_ptr, i_num, dbg_intervals[i_num]);}
         printf("%s: pcu cmd <0x%04X> - dbg intervals \n", now(), cmd_num);
         break;
 			case 0x0204:
-        cm_set_speedy_mode(cm_ptr, 0xFFFF, 3600);
+        cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 3600);
         printf("%s: pcu cmd <0x%04X> - speedy mode \n", now(), cmd_num);
         break;
       case 0x0207:
