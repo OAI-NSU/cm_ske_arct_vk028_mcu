@@ -143,8 +143,11 @@ enum cm_dbg_cmd_list
 // статусы ЦМ
 #define CM_STATUS_WORK 					(1<<0)
 #define CM_STATUS_CFG_HALF_SET	 		(1<<1)
-#define CM_STATUS_FULL_MEM_READ	 		(1<<2)	//TODO: реализовать!
+#define CM_STATUS_FULL_MEM_READ	 		(1<<2)
 #define CM_STATUS_CFG_LOADED	 		(1<<3)
+#define CM_STATUS_SPEEDY_MODE	 		(1<<4)
+#define CM_STATUS_CONST_MODE	 		(1<<5)
+#define CM_STATUS_PWR_CTRL_ENA	 		(1<<6)
 #define CM_STATUS_FULL			 		(0xFFFF)  //! переменная для полной установки/очистки статуса
 
 //структуры кадров
@@ -167,7 +170,7 @@ typedef  struct
 	//
 	uint32_t operation_time;  			//+34
 	//
-	int8_t mcu_temp;					//+39
+	int8_t reserve_0;					//+39
 	int8_t stm_val;						//+38
 	//
 	uint16_t read_ptr;					//+40
@@ -177,8 +180,8 @@ typedef  struct
 	//
 	uint16_t gmpp_flags; 				//+46
 	uint16_t pwr_ch_hs_flags; 			//+48
-	uint8_t last_pcu_cmd; 				//+50
 	uint8_t reserve[1]; 				//+51
+	uint8_t last_pcu_cmd; 				//+50
 }typeCMFrameReport;	//! 52 - общая длина
 
 #pragma pack(pop)

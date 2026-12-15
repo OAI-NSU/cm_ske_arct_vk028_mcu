@@ -9,6 +9,7 @@
 #include "frames.h"
 #include "clock.h"
 #include "mpp_conf.h"
+#include "power_management.h"
 
 #ifndef MIN
 #define MIN(a,b) ((a) < (b) ? (a) : (b))
@@ -189,6 +190,7 @@ typedef struct
 {
   // interfaces
   typeIBStruct *ib;
+  typePowerCh *pwr_ch_ptr;
   // сfg
   uint16_t id;                        // id на внутренней шине
   uint16_t self_num;                  // номер устройства с точки зрения ЦМ
@@ -247,7 +249,17 @@ typedef struct
 #pragma pack(pop)
 
 //
-void mpp_init(typeMPPStruct *mpp_ptr, uint8_t self_num, uint8_t id, uint16_t device_number, uint16_t frame_type, uint8_t channel, uint32_t offset, typeIBStruct *ib_ptr, uint32_t *gl_fr_num, uint8_t mpp_type);
+void mpp_init(typeMPPStruct *mpp_ptr, 
+              uint8_t self_num, 
+              uint8_t id, 
+              uint16_t device_number, 
+              uint16_t frame_type, 
+              uint8_t channel, 
+              uint32_t offset, 
+              typeIBStruct *ib_ptr, 
+              uint32_t *gl_fr_num, 
+              uint8_t mpp_type,
+              typePowerCh *pwr_ch_ptr);
 void mpp_reset_parameters(typeMPPStruct *mpp_ptr);
 //
 int8_t mpp_process_tp(void *ctrl_struct, uint64_t time_us, typeProcessInterfaceStruct *interface);

@@ -25,7 +25,7 @@
 //***Общие настройки***//
 
 //версия прошивки
-#define CM_SW_VERSION 			  "0.23"
+#define CM_SW_VERSION 			  "0.24"
 // номер устройства
 #define FRAME_DEV_ID 			    235 // 235 236 237 238 239
 #define FRAME_DEV_ID_ALT 			236 // дополнительный dev_id для расширения пула типов кадров
@@ -86,8 +86,10 @@ void __main_init_peripheral_modules(void)
 	// настройки каналов МПП
 	uint32_t mpp_offsets_array[MPP_DEV_NUM] = MPP_DEF_OFFSET;
   uint32_t dep_rp_offset[DEP_AD8-DEP_AD1+1] = {0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30, 0x30};
+	uint8_t dep_ad_pwr_ch_num[DEP_AD6-DEP_AD1+1] = {PWR_DEP_AD1, PWR_DEP_AD2, PWR_DEP_AD3, PWR_DEP_AD4, PWR_DEP_AD5, PWR_DEP_AD6};
 	uint32_t mpp_ib_id[MPP_DEV_NUM] = MPP_ID;
 	uint32_t mpp_ch_num[MPP_DEV_NUM] = MPP_CHAN_NUM;
+	uint8_t mpp_pwr_ch_num[MPP_DEV_NUM] = {PWR_MPP1, PWR_MPP1, PWR_MPP2, PWR_MPP2, PWR_MPP3, PWR_MPP3, PWR_MPP4, PWR_MPP4};
 	float mpp_ch_k[MPP_DEV_NUM] = MPP_CHAN_K;
 	float mpp_ch_b[MPP_DEV_NUM] = MPP_CHAN_B;
 
@@ -124,7 +126,8 @@ void __main_init_peripheral_modules(void)
                 mpp_offsets_array[uint8_var], 
                 cm.ib_ptr, 
                 &cm.global_frame_num,
-                MPP_TYPE_MPP);
+                MPP_TYPE_MPP,
+                &pwr.ch[mpp_pwr_ch_num[uint8_var]]);
       mpp_set_calibr(&mpp[uint8_var], mpp_ch_k[uint8_var], mpp_ch_b[uint8_var]);
     }
 	}
@@ -137,20 +140,38 @@ void __main_init_peripheral_modules(void)
               FRAME_DEV_ID, 
               CM_FR_TYPE_MKKD, 
               cm.mko_bc_ptr, 
-              &cm.global_frame_num);
+              &cm.global_frame_num,
+              &pwr.ch[PWR_DEP_MKKD]);
 
   for (uint8_var = DEP_AD1; uint8_var <= DEP_AD8; uint8_var++){
-    dep_init( &dep_ad[uint8_var - DEP_AD1], 
-              uint8_var, 
-              dep_id[uint8_var - DEP_AD1], 
-              FRAME_DEV_ID_ALT,
-              dep_sa[uint8_var - DEP_AD1],
-              dep_rp_sa[uint8_var - DEP_AD1],
-              cm.ib_ptr,
-              cm.mko_bc_ptr,
-              &cm.global_frame_num,
-              DEP_MODE_MKO,
-              dep_rp_offset[uint8_var - DEP_AD1]);
+    if(uint8_var <= DEP_AD6){
+      dep_init( &dep_ad[uint8_var - DEP_AD1], 
+                uint8_var, 
+                dep_id[uint8_var - DEP_AD1], 
+                FRAME_DEV_ID_ALT,
+                dep_sa[uint8_var - DEP_AD1],
+                dep_rp_sa[uint8_var - DEP_AD1],
+                cm.ib_ptr,
+                cm.mko_bc_ptr,
+                &cm.global_frame_num,
+                DEP_MODE_MKO,
+                dep_rp_offset[uint8_var - DEP_AD1],
+                &pwr.ch[dep_ad_pwr_ch_num[uint8_var - DEP_AD1]]);
+    }
+    else{
+      dep_init( &dep_ad[uint8_var - DEP_AD1], 
+                uint8_var, 
+                dep_id[uint8_var - DEP_AD1], 
+                FRAME_DEV_ID_ALT,
+                dep_sa[uint8_var - DEP_AD1],
+                dep_rp_sa[uint8_var - DEP_AD1],
+                cm.ib_ptr,
+                cm.mko_bc_ptr,
+                &cm.global_frame_num,
+                DEP_MODE_MKO,
+                dep_rp_offset[uint8_var - DEP_AD1],
+                NULL);
+    }
   }
 }
 
@@ -260,10 +281,10 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
 	uint16_t pwr_mask, device_mask;
 	uint32_t mask;
 	uint8_t zip_dep_ad_num, dep_ad_num, halfset_num;
-	uint8_t dec_inc_flag;
+	uint8_t dec_inc_flag, auto_ctrl_ena;
   int32_t offset;
-  uint8_t mpp_dev_arr[6] = {MPP_DNP_DRP_1_1, MPP_DNP_DRP_2_1, MPP_1_1, MPP_1_2, MPP_2_1, MPP_2_2};
-  uint8_t drp_dev_arr[2] = {MPP_DNP_DRP_1_2, MPP_DNP_DRP_2_2};
+  uint8_t mpp_dev_arr[6] = {MPP_DNP_1, MPP_DNP_2, MPP_1_1, MPP_1_2, MPP_2_1, MPP_2_2};
+  uint8_t drp_dev_arr[2] = {MPP_DRP_1, MPP_DRP_2};
   uint8_t dep_ad_dev_arr[7] = {0, 1, 2, 3, 4, 6, 7};
   //
   cmd_num = pcu_cmd_extraction(cm_ptr->pcu_ptr);
@@ -314,6 +335,11 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
         mkkd_constant_mode(&mkkd, 0x00);
         printf("%s: pcu cmd <0x%04X> - release const_mode \n", now(), cmd_num);
         break;
+      case 0x0107:
+        ib_reset_state(&ib);
+        mko_bc_reset_state(&mko_bc);
+        printf("%s: pcu cmd <0x%04X> - reset status, errors and counters \n", now(), cmd_num);
+        break;
       //
 			case 0x0201:
 				cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 0);
@@ -333,6 +359,12 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
 			case 0x0204:
         cm_set_speedy_mode(cm_ptr, 0x00FFFFFFu, 3600);
         printf("%s: pcu cmd <0x%04X> - speedy mode \n", now(), cmd_num);
+        break;
+      case 0x0205:
+      case 0x0206:
+        auto_ctrl_ena = ((cmd_num & 0x0F) == 5) ? 0 : 1;
+        pwr_ctrl_autoctrl(&pwr, auto_ctrl_ena);
+        printf("%s: pcu cmd <0x%04X> - turn off/on (0/1 - <%d>) auto pwr ch ctrl \n", now(), cmd_num, auto_ctrl_ena);
         break;
       case 0x0207:
         for(uint8_t mpp_num = 0; mpp_num < MPP_DEV_NUM; mpp_num++){
@@ -357,8 +389,8 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
       case 0x0302:
 				gmpp_num = cmd_num & 0x0F;
         mask = gmpp.gmpp_used_device_flag & (~0xFF);
-        if      (gmpp_num == 1) { mask |= (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF); pwr_mask = 0x03; }
-        else if (gmpp_num == 2) { mask |= ((~GMPP_DEVICE_WORK_MASK_DEFAULT) & 0xFF);  pwr_mask = 0x0C; };
+        if      (gmpp_num == 1) { mask |= (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF); pwr_mask = 0x05; }
+        else if (gmpp_num == 2) { mask |= ((~GMPP_DEVICE_WORK_MASK_DEFAULT) & 0xFF);  pwr_mask = 0x0A; };
         gmpp_set_redirection_array(&gmpp, mask);
         //
         pwr_on_off_by_num(&pwr, PWR_MPP1, (pwr_mask >> 0) & 0x01);
@@ -422,6 +454,10 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
       case 0x0506:
         zip_dep_ad_num = (((cmd_num >> 8) & 0x0F) == 4) ? 1 : 2;
         dep_ad_num = cmd_num & 0x0F;
+        // 
+        dep_ad[dep_ad_num - 1].pwr_ch_ptr = NULL;
+        dep_ad[zip_dep_ad_num + DEP_AD6 - DEP_AD1].pwr_ch_ptr = &pwr.ch[PWR_DEP_AD1 + dep_ad_num - 1];
+        //
         device_mask = (gmpp.gmpp_used_device_flag & ~(1 << (dep_ad_num - 1 + 8))) | (1 << (zip_dep_ad_num - 1 + 14));
         gmpp_set_redirection_array(&gmpp, device_mask);
         printf("%s: pcu cmd <0x%04X> - use DEP_AD zip device <%d> to device <%d> \n", now(), cmd_num, zip_dep_ad_num, dep_ad_num);
@@ -429,6 +465,14 @@ void cm_pcu_command_interface_handler(typeCMModel *cm_ptr)
       case 0x0407:
         device_mask = (gmpp.gmpp_used_device_flag & ~0xFF00) | (GMPP_DEVICE_WORK_MASK_DEFAULT & 0xFF00);
         gmpp_set_redirection_array(&gmpp, device_mask);
+        for (uint8_t num = 0; num < DEP_AD8 - DEP_AD1 + 1; num ++){
+          if (num <= DEP_AD6-DEP_AD1){
+            dep_ad[num].pwr_ch_ptr = &pwr.ch[PWR_DEP_AD1 + num];
+          }
+          else{
+            dep_ad[num].pwr_ch_ptr = NULL;            
+          }
+        }
         printf("%s: pcu cmd <0x%04X> - use DEP_AD devices to default set\n", now(), cmd_num);
         break;
       case 0x0408:

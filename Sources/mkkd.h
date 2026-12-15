@@ -10,6 +10,7 @@
 #include "cyclogramma.h"
 #include "frames.h"
 #include "clock.h"
+#include "power_management.h"
 
 
 // дефайны для переменных
@@ -57,6 +58,7 @@ typedef struct
 {
   // interfaces
   typeMKOBCStruct* mko_bc_ptr;
+  typePowerCh *pwr_ch_ptr;
   // сfg
 	uint16_t id;			          // id на внутренней шине или адрес МКО
 	uint16_t self_num;          // номер устройства с точки зрения ЦМ
@@ -87,7 +89,9 @@ void mkkd_init(   typeMKKDStruct* mkkd_ptr,
                   uint16_t device_number, 
                   uint16_t frame_type, 
                   typeMKOBCStruct* mko_bc_ptr, 
-                  uint32_t* gl_fr_num);
+                  uint32_t* gl_fr_num,
+                  typePowerCh *pwr_ch_ptr
+                  );
 void mkkd_reset_parameters(typeMKKDStruct* mkkd_ptr);
 //
 int8_t mkkd_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceStruct* interface);

@@ -88,6 +88,17 @@ void mko_bc_set_bus(typeMKOBCStruct *mko_ptr, uint8_t bus)
 }
 
 /**
+ * @brief Сброс статистики ошибок и неответов
+ * 
+ * @param mko_ptr 
+ */
+void mko_bc_reset_state(typeMKOBCStruct *mko_ptr)
+{
+  mko_ptr->error = 0x00;
+  mko_ptr->error_cnt = 0x00;
+}
+
+/**
  * @brief голая отправка данных (от АА)
  * 
  * @param mko_ptr 

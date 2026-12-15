@@ -34,7 +34,8 @@ void mpp_init(	typeMPPStruct* mpp_ptr,
 				uint32_t offset, 
 				typeIBStruct* ib_ptr, 
 				uint32_t* gl_fr_num, 
-				uint8_t mpp_type )
+				uint8_t mpp_type,
+				typePowerCh *pwr_ch_ptr)
 {
 	mpp_reset_parameters(mpp_ptr);
 	mpp_ptr->mpp_type = mpp_type;
@@ -43,6 +44,7 @@ void mpp_init(	typeMPPStruct* mpp_ptr,
 	mpp_ptr->frame_type = frame_type;
 	mpp_ptr->channel = channel;
 	mpp_ptr->ib = ib_ptr;
+	mpp_ptr->pwr_ch_ptr = pwr_ch_ptr;
 	mpp_ptr->self_num = self_num;
 	mpp_ptr->global_frame_num_ptr = gl_fr_num;
 	// установка параметров по умолчанию
@@ -127,7 +129,7 @@ int8_t mpp_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 		if (mpp_ptr->sh_vol == NULL) mpp_ptr->sh_vol = (type_MPP_Shared_vol*)&interface->shared_mem[0];
 		//
 		mpp_ptr->current_meas_interval = *(uint16_t*)&interface->shared_mem[64];
-		if((cyclo_get_operation_status(&mpp_ptr->meas_cyclo) == 0) && (mpp_ptr->mpp_max_survey_ena)){
+		if((cyclo_get_operation_status(&mpp_ptr->meas_cyclo) == 0) && (mpp_ptr->mpp_max_survey_ena) && (mpp_ptr->pwr_ch_ptr->state != 0)){
 			mpp_mtrx_max_val_get(mpp_ptr);
 			mpp_rp_mtrx_val_process(mpp_ptr, mpp_ptr->matrix_raw.amplitude);
 			// matrix data transmit to general block
@@ -152,8 +154,10 @@ int8_t mpp_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 	if (interface->event[mpp_ptr->self_num] & MPP_EVENT_MEAS_INTERVAL_START) 
 	{
 		interface->event[mpp_ptr->self_num] &= ~MPP_EVENT_MEAS_INTERVAL_START;
-		cyclo_start(&mpp_ptr->meas_cyclo);
-		mpp_ptr->mpp_max_survey_ena = 1;
+		if(mpp_ptr->pwr_ch_ptr->state != 0){
+			cyclo_start(&mpp_ptr->meas_cyclo);
+			mpp_ptr->mpp_max_survey_ena = 1;
+		}
 		retval = 1;
 	}
 	else {

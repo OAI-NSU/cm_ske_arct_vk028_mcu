@@ -30,7 +30,8 @@ void dep_init(  typeDEPStruct* dep_ptr,
                 typeMKOBCStruct* mko_bc_ptr, 
                 uint32_t* gl_fr_num, 
                 uint8_t mode, 
-				uint32_t offset)
+				uint32_t offset,
+				typePowerCh *pwr_ch_ptr)
 {
 	dep_reset_parameters(dep_ptr);
 	dep_ptr->id = id;
@@ -39,6 +40,7 @@ void dep_init(  typeDEPStruct* dep_ptr,
 	dep_ptr->rp_frame_type = rp_frame_type;
 	dep_ptr->ib_ptr = ib_ptr;
 	dep_ptr->mko_bc_ptr = mko_bc_ptr;
+	dep_ptr->pwr_ch_ptr = pwr_ch_ptr;
 	dep_ptr->self_num = self_num;
 	dep_ptr->global_frame_num_ptr = gl_fr_num;
 	dep_ptr->mode = mode;
@@ -118,7 +120,12 @@ int8_t dep_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 		//
 		dep_ptr->current_meas_interval = *(uint16_t*)&interface->shared_mem[64];
 		if((cyclo_get_operation_status(&dep_ptr->meas_cyclo) == 0) && (dep_ptr->rp_polling_ena)){
-			dep_read_rp_data(dep_ptr);
+			if(dep_get_pwr_ena(dep_ptr)){
+				dep_read_rp_data(dep_ptr);
+			}
+			else{
+				memset((uint8_t*)&dep_ptr->per_rp_frame, 0xFE, sizeof(typeDEP_AD_Peripheral_RP_FrameUnion));
+			}
 			dep_rp_matrix_process(dep_ptr);
 			// dep data transmit to general block
 			if((interface->event[dep_ptr->self_num] & DEP_EVENT_MATRIX_REC_DATA_READY) == 0){
@@ -142,9 +149,11 @@ int8_t dep_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 	if (interface->event[dep_ptr->self_num] & DEP_EVENT_MEAS_INTERVAL_START) 
 	{
 		interface->event[dep_ptr->self_num] &= ~DEP_EVENT_MEAS_INTERVAL_START;
-		cyclo_start(&dep_ptr->meas_cyclo);
-		dep_ptr->rp_polling_ena = 1;
-		dep_ptr->dep_max_survey_ena = 1;
+		if (dep_get_pwr_ena(dep_ptr)){
+			cyclo_start(&dep_ptr->meas_cyclo);
+			dep_ptr->rp_polling_ena = 1;
+			dep_ptr->dep_max_survey_ena = 1;
+		}
 		retval = 1;
 	}
 	else {
@@ -161,6 +170,13 @@ int8_t dep_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceS
 		}
 	}
 	return retval;
+}
+
+uint8_t dep_get_pwr_ena(typeDEPStruct* dep_ptr)
+{
+	if (dep_ptr->pwr_ch_ptr == NULL) return 0;
+	if (dep_ptr->pwr_ch_ptr->state != 0) return 1;
+	return 0; 
 }
 
 /**
@@ -540,7 +556,7 @@ void dep_rp_matrix_process(typeDEPStruct *dep_ptr)
 	if(dep_ptr->per_rp_frame.raw.label == 0x0FF1){
 		dep_ptr->matrix_raw.time = dep_ptr->per_rp_frame.raw.time;
 		dep_ptr->matrix_raw.amplitude = dep_ptr->per_rp_frame.dep.value;
-		dep_ptr->current_offset = dep_ptr->offset_to_set;  //TODO: если в кадре РП появится offset поставить сюда значение из кадра
+		dep_ptr->current_offset = dep_ptr->per_rp_frame.dep.offset;
 	}
 	else{
 		dep_ptr->matrix_raw.time = 0xFEFEFEFE;

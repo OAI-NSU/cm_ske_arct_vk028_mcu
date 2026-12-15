@@ -265,6 +265,38 @@ void pwr_set_bound(typePower* pwr_ptr, uint8_t num, uint16_t bound)
 }
 
 /**
+ * @brief Запрос флагов автоконтроля каналов питания
+ * 
+ * @param pwr_ptr 
+ * @return флаги автоконтроля для каналов питания
+ */
+uint32_t pwr_autoctrl_get_val(typePower* pwr_ptr)
+{
+	uint32_t ret_val = 0;
+
+	for (uint8_t num=0; num<PWR_CH_NUMBER; num++){
+		ret_val |= (pwr_ptr->ch[num].auto_control) ? (1 << num) : 0;
+	}
+
+	return ret_val;
+}
+
+/**
+ * @brief Управление функцией автоконтроля каналов питания
+ * 
+ * @param pwr_ptr 
+ * @param mode  0 - отключение автоконтроля, 1 - включение автоконтроля по параметрам по умолчанию
+ */
+void pwr_ctrl_autoctrl(typePower* pwr_ptr, uint8_t mode)
+{
+	uint8_t auto_control_arr[PWR_CH_NUMBER] = PWR_AUTO_CTRL;
+
+	for (uint8_t num=0; num<PWR_CH_NUMBER; num++){
+		pwr_ptr->ch[num].auto_control = (mode == 0) ? 0 : auto_control_arr[num];
+	}
+}
+
+/**
   * @brief  создание отчета для удобства отображения
 	* @param  pwr_ptr указатель на структуру управления
   */

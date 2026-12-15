@@ -212,6 +212,7 @@ uint8_t mko_bc_transaction_start_with_bus_find(typeMKOBCStruct *mko_ptr, uint8_t
 uint8_t mko_bc_transaction_start(typeMKOBCStruct *mko_ptr, uint8_t mode, uint8_t addr, uint8_t subaddr, uint16_t* data, uint8_t leng);
 uint8_t mko_bc_transaction_start_by_cw(typeMKOBCStruct *mko_ptr, uint16_t cw_var, uint16_t* data);
 uint8_t mko_bc_change_bus(typeMKOBCStruct *mko_ptr);
+void mko_bc_reset_state(typeMKOBCStruct *mko_ptr);
 
 void mko_bc_alive_succes_processor(typeMKOBCStruct *mko_ptr, uint32_t mko_addr);
 void mko_bc_alive_processor(typeMKOBCStruct *mko_ptr, uint32_t interval_ms);

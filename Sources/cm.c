@@ -303,6 +303,8 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 		else{
 			stm_single_ch_const_set(cm_ptr->stm_ptr, STM_KPSKE, 0);
 		}
+		//
+		cm_set_clear_status(cm_ptr, CM_STATUS_PWR_CTRL_ENA, ((pwr_autoctrl_get_val(cm_ptr->pwr_ptr)) ? 1 : 0));
 		// user code end
 		retval = 1;
 	}
@@ -315,6 +317,7 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 	}
 	// Обработка запуска измерения периферии с использованием либо стандартного интервала измерения или ускоренного
 	if (cm_ptr->ctrl.speedy_mode_state){
+		cm_set_clear_status(cm_ptr, CM_STATUS_SPEEDY_MODE, 0x01);
 		if (cm_ptr->ctrl.speedy_event){
 			for (device=0; device<DEV_NUM; device++){
 				if ((1<<device) & CM_DEVICE_MEAS_MODE_MASK){
@@ -338,6 +341,7 @@ int8_t cm_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceSt
 		
 	}
 	else{
+		cm_set_clear_status(cm_ptr, CM_STATUS_SPEEDY_MODE, 0x00);
 		if (cm_ptr->ctrl.meas_event){
 			for (device=0; device<DEV_NUM; device++){
 				if ((1<<device) & CM_DEVICE_MEAS_MODE_MASK){
@@ -569,15 +573,16 @@ void cm_frame_forming(typeCMModel* cm_ptr)
 		cm_ptr->frame.sys.body.power_status = cm_ptr->pwr_ptr->status;
 		cm_ptr->frame.sys.body.power_state = cm_ptr->pwr_ptr->state;
 		//
-		cm_ptr->frame.sys.body.nans_status = cm_ptr->ib_ptr->nans_status + (((cm_ptr->mko_bc_ptr->error) ? 1 : 0) << 13);
-		cm_ptr->frame.sys.body.nans_counter = cm_ptr->ib_ptr->nans_counter + cm_ptr->mko_bc_ptr->error_cnt;
+		cm_ptr->frame.sys.body.nans_status = 	(((cm_ptr->ib_ptr->nans_status >> 4) & 0x0F) | (((cm_ptr->ib_ptr->error_status >> 4) & 0x0F))) +
+												(((cm_ptr->mko_bc_ptr->error) ? 1 : 0) << 7);
+		cm_ptr->frame.sys.body.nans_counter = cm_ptr->ib_ptr->nans_counter + cm_ptr->ib_ptr->error_counter + cm_ptr->mko_bc_ptr->error_cnt;
 		cm_ptr->frame.sys.body.cm_status = cm_ptr->ctrl.status;
 		cm_ptr->frame.sys.body.rst_cnter = cm_ptr->ctrl.rst_cnter & 0xFF;
 		//
 		cm_ptr->frame.sys.body.operation_time = _rev_u32_by_u16(cm_ptr->ctrl.operation_time);
 		//
 		cm_ptr->frame.sys.body.stm_val = cm_ptr->stm_ptr->state;
-		cm_ptr->frame.sys.body.mcu_temp = 0xFE;
+		cm_ptr->frame.sys.body.reserve_0 = 0xFE;
 		//
 		cm_ptr->frame.sys.body.read_ptr = cm_ptr->mem.read_ptr;
 		cm_ptr->frame.sys.body.write_ptr = cm_ptr->mem.write_ptr;
@@ -623,9 +628,11 @@ void cm_constant_mode_ena(typeCMModel* cm_ptr, uint8_t mode)
 {
 	if (mode) {
 		cm_ptr->const_mode = 1;
+		cm_set_clear_status(cm_ptr, CM_STATUS_CONST_MODE, 0x01);
 	}
 	else {
 		cm_ptr->const_mode = 0;
+		cm_set_clear_status(cm_ptr, CM_STATUS_CONST_MODE, 0x00);
 	}
 	// printf("const mode is <%d>", cm_ptr->const_mode);
 }

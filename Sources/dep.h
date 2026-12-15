@@ -10,6 +10,7 @@
 #include "cyclogramma.h"
 #include "frames.h"
 #include "clock.h"
+#include "power_management.h"
 
 // дефайны для переменных
 #define DEP_DEFAULT_INTERVAL_MS (1000)
@@ -124,8 +125,9 @@ typedef union{
   struct{
     uint16_t header[5];   // +0
     //
-    uint16_t value;       // +10
-    uint8_t reserve[50];  // +12
+    uint16_t offset;       // +10
+    uint16_t value;       // +12
+    uint8_t reserve[48];  // +14
     //
     uint16_t crc16;       // +62
   } dep;
@@ -186,6 +188,7 @@ typedef struct
   // interfaces
   typeIBStruct* ib_ptr;
   typeMKOBCStruct* mko_bc_ptr;
+  typePowerCh* pwr_ch_ptr;
   // сfg
 	uint16_t id;			          // id на внутренней шине или адрес МКО
 	uint16_t self_num;          // номер устройства с точки зрения ЦМ
@@ -251,10 +254,12 @@ void dep_init(  typeDEPStruct* dep_ptr,
                 typeMKOBCStruct* mko_bc_ptr, 
                 uint32_t* gl_fr_num, 
                 uint8_t mode,
-                uint32_t offset);
+                uint32_t offset,
+                typePowerCh *pwr_ch_ptr);
 void dep_reset_parameters(typeDEPStruct* dep_ptr);
 //
 int8_t dep_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterfaceStruct* interface);
+uint8_t dep_get_pwr_ena(typeDEPStruct* dep_ptr);
 int8_t dep_frame_forming(typeDEPStruct* dep_ptr);
 void dep_mko_frame_forming(typeDEPStruct* dep_ptr);
 //

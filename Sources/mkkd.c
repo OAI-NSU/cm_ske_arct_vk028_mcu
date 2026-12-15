@@ -25,7 +25,9 @@ void mkkd_init(  	typeMKKDStruct* mkkd_ptr,
 					uint16_t device_number, 
 					uint16_t frame_type, 
 					typeMKOBCStruct* mko_bc_ptr, 
-					uint32_t* gl_fr_num)
+					uint32_t* gl_fr_num,
+                  	typePowerCh *pwr_ch_ptr
+					)
 {
 	mkkd_reset_parameters(mkkd_ptr);
 	mkkd_ptr->id = id;
@@ -34,6 +36,7 @@ void mkkd_init(  	typeMKKDStruct* mkkd_ptr,
 	mkkd_ptr->mko_bc_ptr = mko_bc_ptr;
 	mkkd_ptr->self_num = self_num;
 	mkkd_ptr->global_frame_num_ptr = gl_fr_num;
+	mkkd_ptr->pwr_ch_ptr = pwr_ch_ptr;
 	// работы с циклограммами
 	mkkd_meas_cycl_init(mkkd_ptr);
 }
@@ -80,7 +83,9 @@ int8_t mkkd_process_tp(void* ctrl_struct, uint64_t time_us, typeProcessInterface
 	if (interface->event[mkkd_ptr->self_num] & MKKD_EVENT_MEAS_INTERVAL_START) 
 	{
 		interface->event[mkkd_ptr->self_num] &= ~MKKD_EVENT_MEAS_INTERVAL_START;
-		cyclo_start(&mkkd_ptr->meas_cyclo);
+		if(mkkd_ptr->pwr_ch_ptr->state != 0){
+			cyclo_start(&mkkd_ptr->meas_cyclo);
+		}
 		retval = 1;
 	}
 	else {

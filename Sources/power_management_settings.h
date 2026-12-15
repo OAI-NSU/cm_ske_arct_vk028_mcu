@@ -44,8 +44,8 @@ typedef enum PWR_CH
 #define PWR_AUTO_CTRL                 { 0, 0,  1, 1, 1, 1,  1, 1, 1, 1, 1, 1,  1 }
 #define PWR_DOUBLE_OUT                { 0, 0,  0, 0, 0, 0,  1, 1, 1, 1, 1, 1,  1 }
 
-#define PWR_DEFAULT_STATE             { PWR_CH_ON,  PWR_CH_ON,  PWR_CH_ON, PWR_CH_ON, \
-                                      PWR_CH_OFF, PWR_CH_OFF, PWR_CH_ON, PWR_CH_ON, \
+#define PWR_DEFAULT_STATE             { PWR_CH_ON,  PWR_CH_ON,  PWR_CH_ON, PWR_CH_OFF, \
+                                      PWR_CH_ON, PWR_CH_OFF, PWR_CH_ON, PWR_CH_ON, \
                                       PWR_CH_ON,  PWR_CH_ON,  PWR_CH_ON, PWR_CH_ON, \
                                       PWR_CH_ON }
 
