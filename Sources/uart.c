@@ -168,7 +168,7 @@ void UART_TxPacket(UART_TypeDef *pUART_ref, uint8_t *buff, uint16_t leng) {
   int uart_num;
   int i;
   uart_num = uart_get_num(pUART_ref);
-  while(FrameGapTx[uart_num]);  // frame gap wait
+  while ((FrameGapTx[uart_num]) || (FrameGapRx[uart_num]));  // frame gap wait
   for(i=0; i<leng; i++) {
     UARTTxBuff[uart_num][UARTTxBuffHead[uart_num]++] = buff[i];
     UARTTxBuffHead[uart_num] &= (UART_TX_BUFF_SIZE - 1);
@@ -280,7 +280,7 @@ void UART3_IRQHandler() {
 
 void TMR3_IRQHandler() {
   int i;
-   TMR3->INTSTATUS = TMR_INTSTATUS_INT_Msk;
+  TMR3->INTSTATUS = TMR_INTSTATUS_INT_Msk;
   for(i=0; i<4; i++) {
     if(FrameGapRx[i]) FrameGapRx[i]--;
     if(FrameGapTx[i]) FrameGapTx[i]--;
