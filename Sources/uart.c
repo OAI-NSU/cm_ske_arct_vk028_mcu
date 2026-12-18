@@ -157,6 +157,7 @@ int8_t UART_RxFullPacket(UART_TypeDef *pUART_ref, uint8_t *buff, uint16_t* rx_le
 void UART_Tx(UART_TypeDef *pUART_ref, uint8_t bt) {
   int uart_num;
   uart_num = uart_get_num(pUART_ref);
+  FrameGapTx[uart_num] = FRAME_GAP_TX_CNT;
   UARTTxBuff[uart_num][UARTTxBuffHead[uart_num]++] = bt;
   UARTTxBuffHead[uart_num] &= (UART_TX_BUFF_SIZE - 1);
   uart_tx_enable(pUART_ref, 1);
@@ -169,6 +170,7 @@ void UART_TxPacket(UART_TypeDef *pUART_ref, uint8_t *buff, uint16_t leng) {
   int i;
   uart_num = uart_get_num(pUART_ref);
   while ((FrameGapTx[uart_num]) || (FrameGapRx[uart_num]));  // frame gap wait
+  FrameGapTx[uart_num] = FRAME_GAP_TX_CNT;
   for(i=0; i<leng; i++) {
     UARTTxBuff[uart_num][UARTTxBuffHead[uart_num]++] = buff[i];
     UARTTxBuffHead[uart_num] &= (UART_TX_BUFF_SIZE - 1);
@@ -178,6 +180,16 @@ void UART_TxPacket(UART_TypeDef *pUART_ref, uint8_t *buff, uint16_t leng) {
     UARTForceTxIrq = 1;
     uart_IRQHandler(pUART_ref);
     }
+}
+
+uint8_t UART_Tx_Waiting(UART_TypeDef *pUART_ref)
+{
+  int uart_num;
+  uart_num = uart_get_num(pUART_ref);
+  if (FrameGapTx[uart_num] == 0){
+    return 0;
+  } 
+  return 1;
 }
 
 /**

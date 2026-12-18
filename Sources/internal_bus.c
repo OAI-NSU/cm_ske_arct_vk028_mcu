@@ -25,6 +25,7 @@ void ib_init(typeIBStruct* ib_ptr)
 	ib_ptr->uart.send_packet = UART_TxPacket;
 	ib_ptr->uart.get_packet = UART_RxFullPacket;
 	ib_ptr->uart.packet_in_waiting = UART_PacketInWaiting;
+	ib_ptr->uart.tx_waiting = UART_Tx_Waiting;
 	ib_ptr->uart.packet_ready = UART_PacketReady;
 	ib_ptr->uart.init(ib_ptr->uart_inst, IB_UART_BAUDRATE);
 }
@@ -118,6 +119,7 @@ void ib_reset_state(typeIBStruct* ib_ptr)
 int8_t ib_run_transaction(typeIBStruct* ib_ptr, uint8_t dev_id, uint8_t f_code, uint16_t reg_addr, uint16_t reg_cnt, uint16_t* data)
 {
 	uint32_t timeout = 0;
+	uint32_t tx_timeout = 0;
 	//uint32_t i = 0;	
   	// обнуляем переменные
 	memset((uint8_t*)&ib_ptr->tx_frame, 0x00, sizeof(typeModBusFrameStruct));
@@ -126,7 +128,7 @@ int8_t ib_run_transaction(typeIBStruct* ib_ptr, uint8_t dev_id, uint8_t f_code, 
 		ib_ptr->transaction_type = MB_TRANSACTION_IDLE;
 	}
 	else if (ib_ptr->global_dbg_flag == 0){
-		memset((uint8_t*)&ib_ptr->rx_frame, 0x00, sizeof(typeModBusFrameStruct));
+		
 		ib_ptr->tx_frame.type = MB_FRAME_TYPE_TX;
 		ib_ptr->tx_frame.dev_id = dev_id;
 		ib_ptr->tx_frame.f_code = f_code;
@@ -148,6 +150,17 @@ int8_t ib_run_transaction(typeIBStruct* ib_ptr, uint8_t dev_id, uint8_t f_code, 
 		mb_frame_form_packet(&ib_ptr->tx_frame, ib_ptr->tx_data, &ib_ptr->tx_len);
 		//
 		ib_ptr->uart.send_packet(ib_ptr->uart_inst, ib_ptr->tx_data, ib_ptr->tx_len);
+		while (ib_ptr->uart.tx_waiting(ib_ptr->uart_inst)){
+			timeout += 1;
+			Timer_Delay(1, 1);
+			if (tx_timeout > IB_UART_TX_TIMEOUT_MS){
+				ib_ptr->error_status |= (1<<dev_id);
+				ib_ptr->error_counter += 1;
+				break;
+			}
+		}
+		memset((uint8_t*)&ib_ptr->rx_frame, 0x00, sizeof(typeModBusFrameStruct));
+		ib_ptr->uart.get_packet(ib_ptr->uart_inst, ib_ptr->rx_data, (uint16_t*)&ib_ptr->rx_len); // для сброса отправленного пакета
 	}
 	else{
 		//

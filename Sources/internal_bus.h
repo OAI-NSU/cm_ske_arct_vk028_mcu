@@ -24,6 +24,7 @@
 #define IB_PROCESS_PERIOD                 100
 //
 #define IB_UART_TIMEOUT_MS							  15
+#define IB_UART_TX_TIMEOUT_MS							  2
 
 #define IB_FRAME_TYPE_RX                  0x01
 #define IB_FRAME_TYPE_TX                  0x02
@@ -78,6 +79,7 @@ typedef struct
   void (*send_packet) (UART_TypeDef *pUART_ref, uint8_t* buff, uint16_t buff_size);
   int8_t (*get_packet) (UART_TypeDef *pUART_ref, uint8_t* buff, uint16_t* rx_len);
   int8_t (*packet_in_waiting) (UART_TypeDef *pUART_ref);
+  uint8_t (*tx_waiting) (UART_TypeDef *pUART_ref);
   int8_t (*packet_ready) (UART_TypeDef *pUART_ref);
 } typeUARTInterface;
 
